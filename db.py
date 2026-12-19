@@ -20,6 +20,17 @@ CREATE TABLE IF NOT EXISTS users (
 )
 """)
 
+cur.execute("""
+CREATE TABLE IF NOT EXISTS attendance (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    present INTEGER NOT NULL,
+    UNIQUE (student_id, date),
+    FOREIGN KEY (student_id) REFERENCES students (id)
+)
+""")
+
 def add_student(name, phone):
     cur.execute("INSERT INTO students (name, phone) VALUES (?, ?)", (name, phone))
     conn.commit()
