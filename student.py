@@ -9,6 +9,7 @@ def show_students():
 
 add_student("Riya", "9876543210")
 add_student("Amit", "9123456780")
+
 def find_student(name):
     for s in students:
         if s["name"].lower() == name.lower():
