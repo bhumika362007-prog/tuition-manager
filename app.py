@@ -24,7 +24,7 @@ def home():
     <ul>
     """
     for r in rows:
-        html += f"<li>{r[1]} - {r[2]}</li>"
+        html += f'<li>{r[1]} - {r[2]} <a href="/delete/{r[0]}">Delete</a></li>'
     html += "</ul>"
     return html
 
@@ -35,6 +35,15 @@ def add():
     conn = get_conn()
     cur = conn.cursor()
     cur.execute("INSERT INTO students (name, phone) VALUES (?, ?)", (name, phone))
+    conn.commit()
+    conn.close()
+    return redirect("/")
+
+@app.route("/delete/<int:student_id>")
+def delete(student_id):
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM students WHERE id = ?", (student_id,))
     conn.commit()
     conn.close()
     return redirect("/")
