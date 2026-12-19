@@ -1,4 +1,5 @@
 import sqlite3
+from werkzeug.security import generate_password_hash
 
 conn = sqlite3.connect("tuition.db")
 cur = conn.cursor()
@@ -8,6 +9,14 @@ CREATE TABLE IF NOT EXISTS students (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     phone TEXT NOT NULL
+)
+""")
+
+cur.execute("""
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL
 )
 """)
 
@@ -22,6 +31,20 @@ def show_students():
 
 def delete_student(student_id):
     cur.execute("DELETE FROM students WHERE id = ?", (student_id,))
+    conn.commit()
+
+def create_user(username, password):
+    cur.execute(
+        "INSERT INTO users (username, password_hash) VALUES (?, ?)",
+        (username, generate_password_hash(password)),
+    )
+    conn.commit()
+
+def update_password(username, new_password):
+    cur.execute(
+        "UPDATE users SET password_hash = ? WHERE username = ?",
+        (generate_password_hash(new_password), username),
+    )
     conn.commit()
 
 if __name__ == "__main__":
