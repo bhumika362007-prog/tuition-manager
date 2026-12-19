@@ -1,4 +1,6 @@
 from flask import Flask, request, redirect, session
+from datetime import date
+from flask import Flask, request, redirect, session
 from werkzeug.security import check_password_hash
 import sqlite3
 import os
@@ -53,7 +55,7 @@ def home():
     conn.close()
 
     html = "<h1>Tuition Class Manager</h1>"
-    html += '<a href="/logout">Logout</a>'
+    html += '<a href="/logout">Logout</a> | <a href="/attendance">Attendance</a>'
     html += """
     <form method="POST" action="/add">
         <input name="name" placeholder="Name" required>
@@ -90,6 +92,60 @@ def delete(student_id):
     conn.commit()
     conn.close()
     return redirect("/")
+
+@app.route("/attendance")
+def attendance():
+    if not logged_in():
+        return redirect("/login")
+    today = date.today().isoformat()
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT s.id, s.name, a.present
+        FROM students s
+        LEFT JOIN attendance a
+          ON a.student_id = s.id AND a.date = ?
+    """, (today,))
+    rows = cur.fetchall()
+    conn.close()
+
+    html = f"<h1>Attendance - {today}</h1>"
+    html += '<a href="/">Back</a><ul>'
+    for sid, name, present in rows:
+        if present == 1:
+            status = "Present"
+        elif present == 0:
+            status = "Absent"
+        else:
+            status = "Not marked"
+        html += f"""
+        <li>{name} - <b>{status}</b>
+            <form method="POST" action="/mark" style="display:inline">
+                <input type="hidden" name="student_id" value="{sid}">
+                <button name="present" value="1">Present</button>
+                <button name="present" value="0">Absent</button>
+            </form>
+        </li>"""
+    html += "</ul>"
+    return html
+
+@app.route("/mark", methods=["POST"])
+def mark():
+    if not logged_in():
+        return redirect("/login")
+    student_id = int(request.form["student_id"])
+    present = int(request.form["present"])
+    today = date.today().isoformat()
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("""
+        INSERT INTO attendance (student_id, date, present)
+        VALUES (?, ?, ?)
+        ON CONFLICT(student_id, date) DO UPDATE SET present = excluded.present
+    """, (student_id, today, present))
+    conn.commit()
+    conn.close()
+    return redirect("/attendance")
 
 if __name__ == "__main__":
     app.run(debug=True)
