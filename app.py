@@ -55,7 +55,7 @@ def home():
     conn.close()
 
     html = "<h1>Tuition Class Manager</h1>"
-    html += '<a href="/logout">Logout</a> | <a href="/attendance">Attendance</a>'
+    html += '<a href="/logout">Logout</a> | <a href="/attendance">Attendance</a> | <a href="/fees">Fees</a>'
     html += """
     <form method="POST" action="/add">
         <input name="name" placeholder="Name" required>
@@ -146,6 +146,63 @@ def mark():
     conn.commit()
     conn.close()
     return redirect("/attendance")
+
+@app.route("/fees")
+def fees():
+    if not logged_in():
+        return redirect("/login")
+    month = date.today().strftime("%Y-%m")
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT s.id, s.name, f.amount, f.paid
+        FROM students s
+        LEFT JOIN fees f
+          ON f.student_id = s.id AND f.month = ?
+    """, (month,))
+    rows = cur.fetchall()
+    conn.close()
+
+    html = f"<h1>Fees - {month}</h1>"
+    html += '<a href="/">Back</a><ul>'
+    for sid, name, amount, paid in rows:
+        if paid == 1:
+            status = f"Paid (Rs {amount})"
+        elif paid == 0:
+            status = f"PENDING (Rs {amount})"
+        else:
+            status = "Fees not set"
+        html += f"""
+        <li>{name} - <b>{status}</b>
+            <form method="POST" action="/fees/save" style="display:inline">
+                <input type="hidden" name="student_id" value="{sid}">
+                <input name="amount" type="number" placeholder="Amount" required>
+                <button name="paid" value="1">Paid</button>
+                <button name="paid" value="0">Pending</button>
+            </form>
+        </li>"""
+    html += "</ul>"
+    return html
+
+@app.route("/fees/save", methods=["POST"])
+def fees_save():
+    if not logged_in():
+        return redirect("/login")
+    student_id = int(request.form["student_id"])
+    amount = int(request.form["amount"])
+    paid = int(request.form["paid"])
+    month = date.today().strftime("%Y-%m")
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("""
+        INSERT INTO fees (student_id, month, amount, paid)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(student_id, month)
+        DO UPDATE SET amount = excluded.amount, paid = excluded.paid
+    """, (student_id, month, amount, paid))
+    conn.commit()
+    conn.close()
+    return redirect("/fees")
 
 if __name__ == "__main__":
     app.run(debug=True)
