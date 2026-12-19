@@ -20,5 +20,9 @@ def show_students():
     for row in cur.fetchall():
         print(row[0], row[1], "-", row[2])
 
-add_student("Riya", "9876543210")
-show_students()
+def delete_student(student_id):
+    cur.execute("DELETE FROM students WHERE id = ?", (student_id,))
+    conn.commit()
+
+if __name__ == "__main__":
+    show_students()
