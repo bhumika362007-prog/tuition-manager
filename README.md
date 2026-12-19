@@ -20,6 +20,30 @@ A web app for small tuition classes to manage students, daily attendance and mon
 
 
 
+\## Screenshots
+
+
+
+\### Students
+
+!\[Students](screenshots/home1.png)
+
+!\[Students](screenshots/home2.png)
+
+
+
+\### Attendance
+
+!\[Attendance](screenshots/attendance.png)
+
+
+
+\### Fees
+
+!\[Fees](screenshots/fees.png)
+
+
+
 \## Tech stack
 
 
